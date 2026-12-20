@@ -1,197 +1,157 @@
-const menu = document.querySelector('#menu');
-const nav = document.querySelector('#nav');
-menu.onclick = () => menu.setAttribute('aria-expanded', String(nav.classList.toggle('open')));
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && nav.classList.contains('open')) { menu.click(); menu.focus(); }
-});
-document.querySelectorAll('[data-filter]').forEach(button => button.onclick = () => {
-  document.querySelectorAll('[data-filter]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-  document.querySelectorAll('[data-category]').forEach(card => card.hidden = button.dataset.filter !== 'Todos' && card.dataset.category !== button.dataset.filter);
-});
-if ('IntersectionObserver' in window) {
-  const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-    if (entry.isIntersecting) { entry.target.classList.add('arrive'); observer.unobserve(entry.target); }
-  }));
-  document.querySelectorAll('.gallery-head, .story > div, .parallax > div, .fttop, article, .contact-card, form, .title, .filters').forEach(el => observer.observe(el));
-}
-const form = document.querySelector('#consulta');
-if (form) {
-  const fields = form.elements;
-  fields.pieza.value = new URLSearchParams(location.search).get('pieza') || '';
-  fields.lugar.onchange = () => {
-    const lugar = fields.lugar.value.trim();
-    document.querySelector('#mapa').src = 'https://maps.google.com/maps?output=embed&q=' + encodeURIComponent(lugar || 'Argentina') + (lugar ? '&z=12' : '&z=4');
-  };
-  form.onsubmit = event => {
-    event.preventDefault();
-    const servicio = fields.pieza.selectedOptions[0]?.text || 'Otra consulta';
-    const mensaje = ['Hola, Herrería Guerra. Soy ' + fields.nombre.value.trim() + '.', 'Localidad: ' + fields.lugar.value.trim(), 'Proyecto: ' + servicio, fields.detalle.value.trim()].join('\n');
-    location.href = 'https://wa.me/5491170663840?text=' + encodeURIComponent(mensaje);
-  };
-}
-const rail = document.querySelector('.rail');
-const viewer = document.querySelector('dialog');
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-if (viewer) {
-  const [close, previous, next] = viewer.querySelectorAll('button');
-  const image = viewer.querySelector('img');
-  let photos, index, service;
-  function show(position) {
-    index = (position + photos.length) % photos.length;
-    const photo = photos[index];
-    image.src = photo.getAttribute('src');
-    image.alt = photo.alt;
-    viewer.querySelector('#caption').textContent = photo.dataset.description;
-    viewer.querySelector('#zoom-title').textContent = photo.alt + ' · ' + (index+1) + '/' + photos.length;
-    const piece = rail ? photo.parentElement.dataset.piece : service;
-    viewer.querySelector('a').href = 'contacto.html?pieza=' + piece + '#consulta';
-    previous.hidden = next.hidden = photos.length === 1;
-    if (!reduced.matches) image.animate([{opacity:.45},{opacity:1}],240);
-  }
-  document.querySelectorAll('[data-piece]').forEach(button => button.onclick = () => {
-    service = button.dataset.piece;
-    const cover = button.querySelector('img');
-    photos = rail ? [...rail.querySelectorAll('img')] :
-      [cover, ...button.parentElement.querySelector('template').content.querySelectorAll('img')];
-    show(Number(button.dataset.start ?? photos.indexOf(cover)));
-    viewer.showModal();
-  });
-  close.onclick = () => viewer.close();
-  previous.onclick = () => show(index-1);
-  next.onclick = () => show(index+1);
-  viewer.onclick = e => { if (e.target === viewer) viewer.close(); };
-  viewer.onkeydown = e => {
-    if (e.key === 'ArrowLeft') previous.click();
-    if (e.key === 'ArrowRight') next.click();
-  };
-  let start;
-  image.ontouchstart = e => start = e.touches[0].clientX;
-  image.ontouchend = e => {
-    const distance = start - e.changedTouches[0].clientX;
-    if (Math.abs(distance)>45) show(index+Math.sign(distance));
-  };
-}
-if (rail) {
-  const works = [...rail.children];
-
-  const counter = document.querySelector('#current');
-  const count = works.length;
-  const wrap = n => ((n % count) + count) % count;
-  let position = 0, target = null, stride, radius, frame, lastTime;
-  let paused = reduced.matches, visible = false, drag = null, holdUntil = 0;
-  rail.classList.add('loop');
-
-  function paint() {
-    works.forEach((work, i) => {
-      const distance = wrap(i - position + count / 2) - count / 2;
-      const depth = reduced.matches ? 0 : Math.min(1, Math.abs(distance) / radius);
-      work.style.transform = 'translateX(calc(-50% + ' + distance * stride + 'px)) perspective(1000px) rotateY(' + (-Math.sign(distance)*depth*14) + 'deg) scale(' + (1-depth*.065) + ')';
-      work.tabIndex = i === wrap(Math.round(position)) ? 0 : -1;
-    });
-    const label = String(wrap(Math.round(position))+1).padStart(2,'0')+' / '+count;
-    if(counter.textContent !== label) counter.textContent = label;
-  }
-  function measure() {
-    stride = works[0].offsetWidth + 14;
-    radius = Math.max(1, rail.clientWidth / (2 * stride));
-    paint();
-  }
-  function tick(now) {
-    frame = null;
-    const elapsed = Math.min(40, now - lastTime);
-    lastTime = now;
-    if (target !== null) {
-      position += (target - position) * (1 - Math.exp(-elapsed/110));
-      if (Math.abs(target-position)<.002) {
-        position = wrap(target);
-        target = null;
-      }
-    } else if (!paused && !drag && !viewer.open && !rail.querySelector(':focus-visible') &&
-               !(matchMedia('(hover:hover)').matches && rail.matches(':hover')) && now>holdUntil) {
-      position = wrap(position + elapsed/6500);
-    }
-    paint();
-    if (visible && !document.hidden && (!paused || target !== null)) frame = requestAnimationFrame(tick);
-  }
-  function start() {
-    if (frame == null) {
-      lastTime = performance.now();
-      frame = requestAnimationFrame(tick);
-    }
-  }
-  function move(step) {
-    target = Math.round(target ?? position) + step;
-    holdUntil = performance.now()+2400;
-    if(reduced.matches) {
-      position = wrap(target);
-      target = null;
-      paint();
-    }
-    start();
-  }
-  reduced.onchange = () => { paused = reduced.matches; start(); };
-  rail.onkeydown = e => {
-    if (e.key === ' ' && e.target === rail) { e.preventDefault(); paused = !paused; start(); return; }
-    if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
-    e.preventDefault();
-    rail.focus({preventScroll:true});
-    move(e.key === 'ArrowLeft' ? -1 : 1);
-  };
-  rail.onpointerdown = e => {
-    if (!e.isPrimary || e.button !== 0) return;
-    target = null;
-    drag = {id:e.pointerId, x:e.clientX, origin:position, moved:false};
-  };
-  rail.onpointermove = e => {
-    if (!drag || drag.id !== e.pointerId) return;
-    const delta = drag.x-e.clientX;
-    if (!drag.moved && Math.abs(delta)<7) return;
-    drag.moved = true;
-    rail.setPointerCapture(e.pointerId);
-    position = drag.origin+delta/stride;
-    paint();
-  };
-  function release(e) {
-    if(!drag || drag.id !== e.pointerId) return;
-    if(drag.moved) {
-      const delta = position-drag.origin;
-      target = Math.abs(delta)>.16 && Math.abs(delta)<1
-        ? Math.round(drag.origin)+Math.sign(delta) : Math.round(position);
-      if(rail.contains(document.activeElement)) document.activeElement.blur();
-      move(0);
-    }
-    drag = null;
-  }
-  window.addEventListener('pointerup',release);
-  window.addEventListener('pointercancel',release);
-  new ResizeObserver(measure).observe(rail);
-  new IntersectionObserver(([entry]) => {visible = entry.isIntersecting; if(visible) start();}).observe(rail);
-  document.addEventListener('visibilitychange',start);
-  measure();
-  start();
-}
-
-document.querySelectorAll('.catalog article').forEach(card => {
-  const cover = card.querySelector('.photo');
-  const shots = [cover.querySelector('img'), ...card.querySelector('template').content.querySelectorAll('img')];
-  if(shots.length < 2) return;
-  const strip = document.createElement('div');
-  strip.className = 'samples';
-  shots.forEach((shot,i) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.setAttribute('aria-label','Ampliar '+shot.alt);
-    button.append(shot.cloneNode());
-    button.onclick = () => {
-      cover.dataset.start = i;
-      cover.click();
-      delete cover.dataset.start;
-    };
-    strip.append(button);
-  });
-  card.querySelector('details').before(strip);
-});
-
-document.addEventListener('click', event => {
-  if (nav.classList.contains('open') && !event.target.closest('header')) menu.click();
-});
+(() => {
+ const $=selector=>document.querySelector(selector);
+ const {scenes,services,images,phone,instagram,parallax}=window.obras;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const header=$('header'),menu=$('#menu'),nav=$('#nav');
+ const toggle=open=>menu.setAttribute('aria-expanded',String(open));
+ menu.onclick=()=>toggle(menu.getAttribute('aria-expanded')!=='true');
+ document.addEventListener('click',e=>{if(!menu.contains(e.target))toggle(false)});
+ document.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&menu.getAttribute('aria-expanded')==='true'){toggle(false);menu.focus()}
+ });
+ document.querySelectorAll('a[href^="https://wa.me/"]').forEach(a=>a.href='https://wa.me/'+phone);
+ document.querySelectorAll('a[href^="https://www.instagram.com/"]').forEach(a=>a.href=instagram);
+ const bg=$('.parallax');
+ if(bg)bg.style.setProperty('--bg','url("'+parallax+'")');
+ function scroll(){
+   header.classList.toggle('solid',scrollY>35);
+   if(!bg||reduced.matches)return;
+   const {top,height}=bg.getBoundingClientRect();
+   if(top<innerHeight&&top+height>0)bg.style.setProperty('--y',((innerHeight-top)/(innerHeight+height)-.5)*23+'%');
+ }
+ scroll();addEventListener('scroll',scroll,{passive:true});addEventListener('resize',scroll);
+ const pad=n=>String(n).padStart(2,'0');
+ const slides=$('.slides');
+ if(slides&&scenes.length){
+   let current=0;
+   const photos=scenes.map(({imgUrl,position},i)=>{
+     const img=i?new Image():slides.firstElementChild;
+     img.alt='';img.src=imgUrl;img.style.objectPosition=position||'center';return img;
+   });
+   slides.replaceChildren(...photos);
+   function move(step){
+     current=(current+step+scenes.length)%scenes.length;
+     photos.forEach((img,i)=>img.classList.toggle('active',i===current));
+     $('.counter b').textContent=pad(current+1);
+     $('.counter span').textContent=pad(scenes.length);
+     $('.counter i').style.setProperty('--pct',100*(current+1)/scenes.length+'%');
+     $('#scene').href='servicios.html#'+encodeURIComponent(scenes[current].id);
+     $('#scene').textContent=scenes[current].title+' ↗';
+   }
+   move(0);
+   $('.strip button:first-child').onclick=()=>move(-1);
+   $('.strip button:last-child').onclick=()=>move(1);
+   let start;
+   $('.hero').onpointerdown=e=>start=e.clientX;
+   $('.hero').onpointerup=e=>{if(Math.abs(start-e.clientX)>55)move(Math.sign(start-e.clientX))};
+ }
+ const viewer=$('dialog');
+ const url=(piece,ref='')=>'contacto.html?'+new URLSearchParams({pieza:piece,obra:ref})+'#consulta';
+ if(viewer){
+   let photos,index;
+   const [close,prev,next]=viewer.querySelectorAll('button');
+   function show(i){
+     index=(i+photos.length)%photos.length;
+     const {imgUrl,alt,text,service}=photos[index];
+     const img=viewer.querySelector('img');img.src=imgUrl;img.alt=alt;
+     $('#zoom-title').textContent=alt+' · '+(index+1)+' / '+photos.length;
+     $('#caption').textContent=text;
+     viewer.querySelector('a').href=url(service,alt);
+     prev.hidden=next.hidden=photos.length===1;
+     if(!reduced.matches)img.animate([{opacity:.35},{opacity:1}],260);
+   }
+   window.verObra=(items,i)=>{photos=items;show(i);viewer.showModal()};
+   close.onclick=()=>viewer.close();prev.onclick=()=>show(index-1);next.onclick=()=>show(index+1);
+   viewer.onclick=e=>{if(e.target===viewer)viewer.close()};
+   viewer.onkeydown=e=>{if(e.key==='ArrowRight')next.click();if(e.key==='ArrowLeft')prev.click()};
+   let start;
+   viewer.onpointerdown=e=>start=e.clientX;
+   viewer.onpointerup=e=>{if(Math.abs(start-e.clientX)>50)show(index+Math.sign(start-e.clientX))};
+ }
+ const catalog=$('.catalog');
+ function make(tag,parent,text,css){
+   const el=document.createElement(tag);if(css)el.className=css;
+   if(text)el.textContent=text;parent.append(el);return el;
+ }
+ if(catalog){
+   for(const category of new Set(['Todos',...services.map(s=>s.category)])){
+     const filter=make('button',$('.filters'),category);
+     filter.dataset.filter=category;
+     filter.setAttribute('aria-pressed',String(category==='Todos'));
+     filter.onclick=()=>{
+       document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===filter)));
+       for(const card of catalog.children)card.hidden=category!=='Todos'&&category!==card.dataset.category;
+     };
+   }
+   services.forEach(({id,category,title,description,quote},n)=>{
+     const shots=images.filter(img=>img.service===id);
+     const card=make('article',catalog);
+     card.id=id;card.dataset.category=category;
+     function preview(parent,i,css){
+       const btn=make('button',parent,'',css),img=make('img',btn);
+       img.src=shots[i].imgUrl;img.alt=shots[i].alt;img.loading='lazy';
+       btn.setAttribute('aria-label','Ampliar '+img.alt);
+       btn.onclick=()=>window.verObra(shots,i);
+       return btn;
+     }
+     if(shots.length){
+       const cover=preview(card,0,'photo');
+       make('span',cover,shots.length>1?'Ver '+shots.length+' fotos ↗':'Ampliar ↗');
+       cover.onpointermove=e=>{
+         const r=cover.getBoundingClientRect();
+         cover.style.setProperty('--focus',(e.clientX-r.left)+'px '+(e.clientY-r.top)+'px');
+       };
+     }
+     const copy=make('div',card,'','copy');
+     make('small',copy,pad(n+1)+' / '+category);
+     make('h2',copy,title);make('p',copy,description);
+     if(shots.length>1){
+       const samples=make('div',copy,'','samples');
+       shots.forEach((_,i)=>preview(samples,i,'sample'));
+     }
+     const details=make('details',copy);
+     make('summary',details,'Datos para cotizar');make('p',details,quote);
+     const link=make('a',copy,'Pedir presupuesto','estimate');link.href=url(id);make('span',link,'↗');
+   });
+   function jump(){
+     const item=document.getElementById(location.hash.slice(1));
+     if(item?.parentElement===catalog){if(item.hidden)$('[data-filter]').click();item.scrollIntoView()}
+   }
+   jump();addEventListener('hashchange',jump);
+ }
+ const form=$('form');
+ if(form){
+   const {nombre,lugar,pieza,detalle}=form.elements;
+   const params=new URLSearchParams(location.search);
+   services.forEach(s=>pieza.add(new Option(s.title,s.id)));
+   pieza.value=params.get('pieza')||'';
+   if(pieza.selectedIndex<0)pieza.selectedIndex=0;
+   const ref=params.get('obra');
+   if(ref)detalle.value='Me interesa un trabajo similar a “'+ref.slice(0,100)+'”. ';
+   const hint=make('p',pieza.parentNode,'','hint');
+   function guide(){hint.textContent=services.find(s=>s.id===pieza.value)?.quote||''}
+   pieza.onchange=guide;guide();
+   const map=$('.map');
+   function updateMap(){
+     if(!map.open)return;
+     const q=lugar.value.trim();
+     $('#mapa').src='https://maps.google.com/maps?output=embed&q='+encodeURIComponent(q?q+', Argentina':'Argentina')+'&z='+(q?12:4);
+   }
+   map.ontoggle=updateMap;lugar.onchange=updateMap;
+   form.onsubmit=e=>{
+     e.preventDefault();
+     for(const field of [nombre,lugar,detalle])field.value=field.value.trim();
+     if(!form.reportValidity())return;
+     const message=['Hola, Herrería Guerra. Soy '+nombre.value+'.','Localidad: '+lugar.value,'Proyecto: '+pieza.selectedOptions[0].text,detalle.value].join('\n');
+     location.href='https://wa.me/'+phone+'?text='+encodeURIComponent(message);
+   };
+ }
+ if(!reduced.matches){
+   const reveal=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
+     if(!isIntersecting)return;
+     target.animate([{opacity:.25,transform:'translateY(30px)'},{opacity:1,transform:'none'}],{duration:680,easing:'cubic-bezier(.18,.72,.25,1)'});
+     reveal.unobserve(target);
+   }));
+   document.querySelectorAll('.row,.story>*,.parallax>div,article,.contact-card,form,.services h1').forEach(el=>reveal.observe(el));
+ }
+})();
