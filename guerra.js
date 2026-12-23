@@ -133,13 +133,31 @@
    const hint=make('p',pieza.parentNode,'','hint');
    function guide(){hint.textContent=services.find(s=>s.id===pieza.value)?.quote||''}
    pieza.onchange=guide;guide();
-   const map=$('.map');
-   function updateMap(){
-     if(!map.open)return;
-     const q=lugar.value.trim();
-     $('#mapa').src='https://maps.google.com/maps?output=embed&q='+encodeURIComponent(q?q+', Argentina':'Argentina')+'&z='+(q?12:4);
+   const frame=$('#mapa'),link=$('.coverage-links a');
+   const startMap=frame.dataset.src,fullMap=link.href;
+   let request=0;
+   async function showMap(url){
+     const id=++request;
+     frame.classList.remove('ready');
+     try{
+       await fetch(url,{mode:'no-cors',credentials:'omit'});
+       if(id!==request)return;
+       frame.onload=()=>{if(id===request)frame.classList.add('ready')};
+       frame.src=url;
+     }catch{ /* El esquema local queda visible sin conexión. */ }
    }
-   map.ontoggle=updateMap;lugar.onchange=updateMap;
+   showMap(startMap);
+   window.addEventListener('online',()=>zones.find(b=>b.getAttribute('aria-pressed')==='true')?.click());
+   window.addEventListener('offline',()=>{request++;frame.classList.remove('ready')});
+   const zones=[...document.querySelectorAll('[data-place]')];
+   for(const btn of zones)btn.onclick=()=>{
+     const place=btn.dataset.place;
+     const q=encodeURIComponent(place+', Provincia de Buenos Aires, Argentina');
+     zones.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+     showMap(place?'https://maps.google.com/maps?output=embed&z=13&q='+q:startMap);
+     frame.title=(place||'Canning y San Vicente')+', provincia de Buenos Aires';
+     link.href=place?'https://www.google.com/maps/search/?api=1&query='+q:fullMap;
+   };
    form.onsubmit=e=>{
      e.preventDefault();
      for(const field of [nombre,lugar,detalle])field.value=field.value.trim();

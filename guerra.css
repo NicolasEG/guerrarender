@@ -202,3 +202,42 @@ form{grid-template-columns:1fr}form .pill{font-size:13px;gap:6px;padding:13px}
 .logos figcaption{margin-top:14px;font-weight:650;font-size:14px}
 .wordmark h1,.brand b,h1,h2{overflow-wrap:anywhere}
 @media(max-width:540px){.barrios>div:first-child{align-items:start;flex-direction:column}.logos{margin-top:24px}.logos figure{flex-basis:calc(50% - 12px)}}
+
+/* Obras y zona de trabajo */
+.parallax:before{background-position:center 64%}
+.parallax{justify-items:start;text-align:left;min-height:clamp(430px,49vw,780px)}
+.parallax:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(95deg,#090908a1,transparent 66%)}
+.parallax small{justify-content:start}
+.parallax .pill{margin-inline:0}
+.parallax:before{background-image:linear-gradient(#1112,#1113),var(--bg)}
+.coverage{margin-top:var(--gap);border-top:1px solid #17171726;padding-top:44px}
+.coverage-header,.coverage-links,.zones{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.coverage h2{font-size:clamp(35px,4vw,70px)}
+.coverage-header{margin-bottom:26px}
+.zones{gap:6px;justify-content:flex-start}
+.zones button{padding:12px 17px;border-radius:28px;border:1px solid #ccc9c3;font-size:14px;font-weight:650}
+.zones button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.zones button:hover{border-color:var(--accent)}
+#mapa{display:block;width:100%;height:clamp(345px,40vw,530px);border-radius:18px;background:#eae8e3}
+.coverage-links{margin-top:14px;font-size:14px}
+.coverage-links a{font-weight:700;border-bottom:1px solid var(--accent)}
+#gallery .dots,#gallery .cf-dots{gap:clamp(3px,.65vw,9px);flex-shrink:1}
+#gallery .dots i,#gallery .cf-dot{width:clamp(4px,.6vw,7px);height:clamp(4px,.6vw,7px)}
+.fan>button{flex-shrink:0}
+@media(max-width:760px){
+ .parallax{align-items:start;padding-top:42px;min-height:clamp(435px,101vw,560px)}
+ .parallax:before{background-position:center 64%}
+ .parallax:after{background:linear-gradient(#111c,transparent 73%)}
+ .parallax h2{font-size:38px}
+ .parallax .pill{margin-top:17px}
+ .zones button{font-size:12px;padding:12px 10px}
+ .coverage-links{gap:8px;font-size:13px}
+ .coverage-header{margin-bottom:18px}
+}
+@media(max-width:365px){.zones{gap:4px}.zones button{padding:12px 8px;font-size:11px}}
+
+.map-shell{position:relative;overflow:hidden;border-radius:18px;background:#eae8e3;height:clamp(345px,40vw,530px)}
+.area-plan{height:100%;background:repeating-linear-gradient(24deg,transparent 0 24px,#fff6 24px 26px),repeating-linear-gradient(114deg,transparent 0 35px,#fff6 35px 37px)}
+.area-plan svg{overflow:visible}
+.map-shell #mapa{position:absolute;inset:0;border:none;height:100%;visibility:hidden}
+.map-shell #mapa.ready{visibility:visible}
