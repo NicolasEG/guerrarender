@@ -192,3 +192,13 @@ form{grid-template-columns:1fr}form .pill{font-size:13px;gap:6px;padding:13px}
  .track button{width:25svh}
  .wordmark h1{font-size:21svh}
 }
+.barrios{padding:clamp(46px,6vw,94px) var(--pad);background:white}
+.barrios>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.barrios h2{font-size:clamp(30px,4vw,62px)}
+.barrios button{color:var(--ink);border-color:#ccc}
+.logos{display:flex;gap:24px;overflow:auto;scrollbar-width:none;scroll-snap-type:x mandatory;position:relative;margin-top:42px}
+.logos figure{margin:0;flex:0 0 clamp(132px,16vw,220px);scroll-snap-align:start;text-align:center}
+.logos img{height:100px;object-fit:contain;width:100%}
+.logos figcaption{margin-top:14px;font-weight:650;font-size:14px}
+.wordmark h1,.brand b,h1,h2{overflow-wrap:anywhere}
+@media(max-width:540px){.barrios>div:first-child{align-items:start;flex-direction:column}.logos{margin-top:24px}.logos figure{flex-basis:calc(50% - 12px)}}

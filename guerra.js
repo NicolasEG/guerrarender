@@ -1,5 +1,6 @@
 (() => {
  const $=selector=>document.querySelector(selector);
+ if(!window.obras)return;
  const {scenes,services,images,phone,instagram,parallax}=window.obras;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const header=$('header'),menu=$('#menu'),nav=$('#nav');
@@ -35,7 +36,7 @@
      $('.counter b').textContent=pad(current+1);
      $('.counter span').textContent=pad(scenes.length);
      $('.counter i').style.setProperty('--pct',100*(current+1)/scenes.length+'%');
-     $('#scene').href='servicios.html#'+encodeURIComponent(scenes[current].id);
+     $('#scene').href='servicios.html'+(scenes[current].id?'#'+encodeURIComponent(scenes[current].id):'');
      $('#scene').textContent=scenes[current].title+' ↗';
    }
    move(0);
@@ -45,6 +46,7 @@
    $('.hero').onpointerdown=e=>start=e.clientX;
    $('.hero').onpointerup=e=>{if(Math.abs(start-e.clientX)>55)move(Math.sign(start-e.clientX))};
  }
+ if(slides&&!scenes.length){slides.replaceChildren();$('.strip').hidden=true}
  const viewer=$('dialog');
  const url=(piece,ref='')=>'contacto.html?'+new URLSearchParams({pieza:piece,obra:ref})+'#consulta';
  if(viewer){
@@ -111,7 +113,7 @@
      }
      const details=make('details',copy);
      make('summary',details,'Datos para cotizar');make('p',details,quote);
-     const link=make('a',copy,'Pedir presupuesto','estimate');link.href=url(id);make('span',link,'↗');
+     const link=make('a',copy,window.obras.settings.button,'estimate');link.href=url(id);make('span',link,'↗');
    });
    function jump(){
      const item=document.getElementById(location.hash.slice(1));

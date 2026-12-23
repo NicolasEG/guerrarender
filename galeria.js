@@ -1,6 +1,6 @@
 (() => {
  const root = document.getElementById('gallery');
- const cards=window.obras.images;
+ const cards=window.obras?.images||[];
  if(!cards.length){document.getElementById('coleccion').hidden=true;return}
  const openPhoto=i=>window.verObra(cards,i);
  const shift=delta=>root.querySelector(delta>0?'.cf-arrow:last-child,.next':'.cf-arrow:first-child,.prev')?.click();
